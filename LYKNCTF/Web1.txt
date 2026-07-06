@@ -1,0 +1,65 @@
+Right in front of your eyes.
+100
+The DT
+
+ 2 (100% liked)  0
+You just walked right past it without even realizing it existed... or maybe it never did.
+
+
+
+So, opened the instance and checked the page source code. 2 things were worth noticing in the source code:
+
+-----Block 1 ---- 
+<script>
+    // You find 1 more clue hmmm.
+    history.replaceState(null, "", "/");
+    document.currentScript.remove();
+  </script>
+
+-----------------
+This part plays a good rabbit hole, 
+history.replaceState(null, "", "/"); → rewrites the browser’s address bar to /, hiding the true path (:8080).
+document.currentScript.remove(); → deletes the script tag itself after execution, so you can’t see it in the DOM later.
+
+Together they make it look like th eog page vanishes when you refresh the page, the url looks the same but the browser is actually
+calling the link with "/"...
+i.e if the og link is something like http://..../8080
+then to the viewer the link would look the same however the server would get a request from http://.../8080/
+
+hence, once you are out of the page, you wont be able to go back)atleast Iwasnt(
+
+Anyways, 
+-------Block 2-------
+<body>
+  <main class="card">
+    <h1>It in front of your eyes</h1>
+    <h2>But you can't see it</h2>
+  </main>
+  <p class="hide">
+    You are one step closer to finding it. Keep looking, and you might just discover the hidden treasure!
+  </p>
+</body>
+---------------------
+A hidden para block...could be a proper hint or another rabbit hole - 50-50
+
+
+So, I though why not try to change the source code in my local terminal and see if the url gets changed again while requesting the server a 
+diff url. I used a curl command to save the og source code in my wsl terminal.
+
+Command used : curl http://364884d9-b043-4f51-b800-1c4049cafece.51.79.140.18.nip.io:8080/ -o challengeLYNK.html
+
+then used nano to make the change but I ended up getting the flag once I opened it on the text editor. This is what probably happened:
+======================================================
+The challenge page was booby‑trapped with JavaScript.  
+As soon as I loaded it, the script rewrote the URL (history.replaceState) and 
+then deleted itself (document.currentScript.remove()), so I couldn’t easily reload or inspect it later.
+
+Refreshing made the page “disappear.”  
+Because my browser thought the page was at / instead of :8080, a refresh requested the wrong location, 
+which didn’t exist.
+
+Curl/nano saved the day.  
+By fetching the raw HTML with curl inside WSL, I bypassed the JavaScript entirely. 
+That gave me the untouched source code, including the hidden <p class="hide"> and the flag. 
+Opening it in nano shows the flag directly, without the browser hiding it.
+=====================================================
