@@ -1,0 +1,38 @@
+Challenge Description
+Larkspur House is a safehouse of a dozen survivors and one very tired warden. Day 63, and the house finally has a roster: 
+morning check-ins, a bunk board, supply requests, a notice board and a private notes page for each resident.
+
+Before she went on watch, the warden wrote up the handover for the lower vault, including the token that releases the house roster. 
+She said it was private. Sign in with any callsign, settle in, and see what the house keeps.
+
+
+
+A quick basic check to the page source code after playing around the dashboard -> got a js bundle
+Investigated the js bundle to look for any clues, 
+
+const load = async () => { const d = await api("/api/notes"); draw(d); return d; };
+
+Also,The interesting attack surface is the notes system:
+
+js
+async function open(id) {
+  const { note } = await api("/api/notes/" + id);
+  ...
+}
+Notes are fetched by numeric ID via GET /api/notes/<id>.
+Each note shows note.author — meaning the API is willing to return notes that may not belong to you, if the backend doesn't check ownership.
+This is a classic IDOR pattern: the client only ever requests your own note 
+IDs (from /api/notes list), but nothing stops you from manually calling /api/notes/1, /api/notes/2, etc. in the browser console or 
+devtools Network tab / curl, to see if the server checks "is this note yours?" before returning it.
+
+this meant that we can not only see the notes we make but if we query properly, we might end up seeing what the others noted down as well using the note id
+
+opened dev tools in Microsoft edge -> went to console and pasted this query: 
+
+for (let i = 1; i <= 30; i++) {
+  fetch(`/api/notes/${i}`).then(r => r.json()).then(d => console.log(i, d));
+}
+
+/Screenshots available
+
+read through other's notes and found the note written by the warden, got the flag. 
