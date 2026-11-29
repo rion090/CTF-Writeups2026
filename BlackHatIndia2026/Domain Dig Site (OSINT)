@@ -1,0 +1,36 @@
+
+Challenge Description
+
+Historic-infrastructure workup for a data-broker ring. Our passive DNS harvest plus archived whois records cover six .example zones. 
+Two of them are run by the same operator, and one of the operator's zones carries a TXT note that was never meant to be read.
+
+The note is encoded with the operator's alias: the token that keeps resurfacing across their shared infrastructure, all lowercase. 
+Close the case.
+
+Attached files: /bundle/pdns_export.json, /bundle/whois_nightshade-logistics.json, /bundle/whois_glimmerpress.json, 
+/bundle/whois_cedarline-tours.json, /bundle/whois_frostbyte-dns.json.
+-------------------------------------------------------------------------------
+
+- Installed all the files and went through them
+- checked the pdns_export first, these files basically show what ip address the domains contacted
+- Found the /Note here itself
+{
+   "first_seen": "2026-07-28",
+   "last_seen": "2026-08-01",
+   "rrname": "glimmerpress.example",
+   "rrtype": "TXT",
+   "rrdata": "\"NOTE=340912130e3a17113a1e011b171e0543160245172c02560445511f033a461a090e\""
+  },
+- this note is encoded with the operator's alias, now we know that the plaintext should start with BlackHatIndia{, 
+so XORing that prefix against the ciphertext should leak the key.
+-  gave claude to do the XORing part 
+- This is what claude found: 
+How it worked
+
+The flag format is BlackHatIndia{...}, so I XORed the first 14 bytes of the ciphertext with that prefix.
+That gave vespervesperve, which is the key vesper repeating.
+Decrypting the whole hex string with vesper gives:
+
+BlackHatIndia{v3sp3r_r3v34ls_4ll}
+
+- this was the correct flag.
