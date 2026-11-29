@@ -1,0 +1,71 @@
+
+Challenge Description
+
+Still Quay is cataloguing waterfront photographs for a public exhibition. The donor supplied a single original camera file and asked 
+the curator to recover its inscription.
+--------------------------------------------------------------------------------------------------
+Ok, so we have a basic start -> Download the jpg file and run a exiftool command on the file
+ 
+
+This what I got: 
+
+
+
+exiftool vacation_photo.jpg
+ExifTool Version Number         : 13.55
+File Name                       : vacation_photo.jpg
+Directory                       : .
+File Size                       : 31 kB
+File Modification Date/Time     : 2026:11:29 16:40:18+05:30
+File Access Date/Time           : 2026:11:29 16:40:18+05:30
+File Inode Change Date/Time     : 2026:11:29 16:40:20+05:30
+File Permissions                : -rw-rw-r--
+File Type                       : JPEG
+File Type Extension             : jpg
+MIME Type                       : image/jpeg
+Exif Byte Order                 : Little-endian (Intel, II)
+Image Description               : [1/3]BlackHatIndia{
+Make                            : Shutterbug
+Camera Model Name               : CyberPix
+Software                        : PhotoDesk 4.2
+Modify Date                     : 2026:07:14 09:31:07
+Exif Version                    : ..
+User Comment                    : [2/3]p1x3ls_n3v3r_l
+GPS Version ID                  : 2.3.0.0
+GPS Latitude Ref                : North
+GPS Longitude Ref               : East
+GPS Altitude                    : 12 m
+XP Comment                      : [3/3]13_exif_t41ls}
+JFIF Version                    : 1.01
+Resolution Unit                 : None
+X Resolution                    : 1
+Y Resolution                    : 1
+Image Width                     : 900
+Image Height                    : 600
+Encoding Process                : Baseline DCT, Huffman coding
+Bits Per Sample                 : 8
+Color Components                : 3
+Y Cb Cr Sub Sampling            : YCbCr4:2:0 (2 2)
+Image Size                      : 900x600
+Megapixels                      : 0.540
+GPS Latitude                    : 41 deg 23' 0.24" N
+GPS Longitude                   : 2 deg 10' 0.12" E
+GPS Position                    : 41 deg 23' 0.24" N, 2 deg 10' 0.12" E
+
+
+
+Notice that the Image description parameter contains the starting of the flag format with a [1/3] label, look through the other parameters.
+
+
+
+Got [2/3] and [3/3] labels on User Comment and XP Comment Parameters. 
+
+
+
+So the flag is right there, just concatenate all the terms after the labels and we get it: 
+
+BlackHatIndia{p1x3ls_n3v3r_l13_exif_t41ls}
+
+
+
+thats it! Easy fine ^^
