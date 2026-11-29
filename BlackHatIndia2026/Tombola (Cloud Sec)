@@ -1,0 +1,54 @@
+
+Challenge Description
+
+Incident EXF-2210: an operator committed the repository's whole working directory to a public repo, including the Terraform state files and t
+he locally cached provider plugins.
+
+The security team wants to know what an outsider could read: the active deploy credential for edge-deploy-credential.
+
+The evidence bundle is attached as committed-state.tar.gz.
+
+------------------------------------------------------------------------------------------------------------
+This is the basic explanation given by claude after my run through, basically use the screenshots and you would know how it worked out
+Had to look through the files given and found the k1 as plaintext in the backup, used the formulas leaked by the last file to find the value of the k2 sealed.
+
+
+
+
+
+Glad that worked! Here's the whole thing in plain terms:
+
+**The setup**
+There's a "vault" system that stores secrets encrypted ("sealed"). To unseal something, you need two things:
+1. A **passphrase** (like a password)
+2. An **AAD** — basically a label/context string that has to match exactly, or the unsealing fails (this stops someone from reusing a sealed blob somewhere it doesn't belong)
+
+**What you had**
+- Two state files: an old one (`backup`) and a current one (`tfstate`)
+- In the **old** file, the key `k1` was active, and — mistake by whoever built this — its passphrase was stored as **plain text**. Not encrypted at all.
+- In the **current** file, the key is `k2`, and its passphrase is sealed (encrypted). You don't have it in plain text.
+
+So directly, you can only unseal things that were locked with `k1`. You can't touch anything locked with `k2` — yet.
+
+**The trick: keys unlock keys**
+The provider's comment told you that when a key gets rotated (k1 → k2), the **new key's passphrase itself gets sealed using the old key's passphrase**. So:
+
+```
+k1 passphrase (plaintext, known) 
+      ↓ unseals
+k2 passphrase (was sealed, now revealed)
+      ↓ unseals
+the live secret (was sealed with k2, now revealed)
+```
+
+It's a chain — like finding a key in one room that opens the door to the next room, which has the key to the final locked box.
+
+**Why two different AAD strings**
+Each sealed thing has its own "label":
+- Unsealing k2's passphrase needed the label for *the keyring itself* (`vaultwrap_keyring.main#k2`)
+- Unsealing the live secret needed the label for *that specific secret resource* (`vaultwrap_secret.edge_deploy_credential`)
+
+Mismatch the label even slightly and it refuses to decrypt (`authentication failed`) — that's the system protecting against someone copy-pasting a sealed value into the wrong context.
+
+**Why your first attempt gave the wrong flag**
+You correctly unsealed the *backup* file's secret — but that secret was locked with `k1`, which is the *rotated-out, retired* key. It gave a real flag, but the "decoy" one — the credential that's no longer in use. The actual ask was the **currently active** credential, sealed with `k2`, which required that extra hop through the keyring first.
