@@ -1,0 +1,130 @@
+
+Challenge Description
+
+The finance team's shared mailbox caught something that looks a lot like a wire-fraud attempt: the display name matches a real board 
+member and the message reads as completely routine.
+
+Triage the message and report what it is really carrying. The gateway released the raw message for analysis; it is attached.
+
+message.eml
+
+---------------------------------------------------------
+Downloaded file and cat it
+cat message.eml        
+Received: from mail.conf-board.example (mail.conf-board.example
+ [198.51.100.23]) by mx.harborline.example with ESMTPS id 7c3d19a2; Thu, 16
+ Jul 2026 08:02:11 +0000
+Received: from mailspring-gw.internal (unknown [203.0.113.9]) (Authenticated
+ sender: web7mtr) by mail.conf-board.example with ESMTPA id q41zz88; Thu, 16
+ Jul 2026 08:01:58 +0000
+Received: from [45.83.220.71] (helo=printer-fx-9.lan) by mailsprings.example
+ with smtps (MailSprings relay 3.1.4) id 9912744; Thu, 16 Jul 2026 08:01:44
+ +0000
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=conf-board.example;
+ s=sel2026; t=1784188918; bh=F4pX9zQk0m2VvJqL8yHnT1wRs=;
+ h=From:To:Subject:Date; b=AAAA
+DKIM-Signature: v=1; a=ed25519-sha256; d=mailsprings.example; s=relay;
+ bh=Zm9vYmFyYmF6cXV1eDk5ODc3NjY1NTQ0MzMzMjIxMTA=; h=From:Subject;
+ b=truncated.invalid
+From: Board Secretary <secretary@conf-board.example>
+Reply-To: exec treasury <treasury.desk@conf-board-mail.example>
+Return-Path: bounce@mailer-springs.example
+X-Originating-IP: [45.83.220.71]
+X-Mailer: MailSprings 3.1.4 (web7mtr)
+To: finance-team@harborline.example
+Subject: Urgent: wire authorization needed before Friday close
+Date: Thu, 16 Jul 2026 08:03:20 -0000
+Message-ID: <q41zz88.9912744@mailsprings.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============0382451369092306233=="
+
+--===============0382451369092306233==
+Content-Type: multipart/alternative;
+ boundary="===============4339513064691534084=="
+
+--===============4339513064691534084==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Team,
+
+The board requires a signed wire authorization before Friday's close. Full co=
+ntext is in the forwarded thread attached (Q3_report.eml). Reply only to my p=
+ersonal desk address below.
+
+- R. Vasquez, Board Secretary
+
+--===============4339513064691534084==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+<html><body style="font-family:Georgia,serif">
+<p>Team,</p>
+<p>The board requires a signed wire authorization before Friday's close.
+Full context is in the forwarded thread attached (see <i>Q3_report.eml</i>).
+Reply only to my personal desk address below.</p>
+<p>&mdash; R. Vasquez, Board Secretary</p>
+<p style="color:#888;font-size:0.85em">This mailbox is monitored for
+compliance.</p>
+</body></html>
+
+--===============4339513064691534084==--
+
+--===============0382451369092306233==
+Content-Type: message/rfc822
+MIME-Version: 1.0
+Content-Disposition: attachment; filename="Q3_report.eml"
+
+From: secretary@conf-board.example
+To: treasury.desk@conf-board-mail.example
+Subject: Re: wire authorization =?utf-8?b?4oCU?= details as discussed
+Date: Thu, 16 Jul 2026 07:13:20 -0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============1051454972348758982=="
+
+--===============1051454972348758982==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Per the call =E2=80=94 account details and the recovery phrase are in the att=
+ached note. Burn after reading.
+
+--===============1051454972348758982==
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice_scan.png"
+MIME-Version: 1.0
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABh6FO
+1AAAAABJRU5ErkJggg==
+
+--===============1051454972348758982==
+Content-Type: text/plain
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="notes.txt"
+MIME-Version: 1.0
+
+SU5URVJOQUwgTk9URSAtIERPIE5PVCBGT1JXQVJECj09PT09PT09PT09PT09PT09PT09PT09PT09
+PT09PT0KTmV3IGJlbmVmaWNpYXJ5IGNoZWNrcyBvdXQgcGVyIHRoZSByZWdpc3RyeS4KcmVjb3Zl
+cnkgcGhyYXNlOiBCbGFja0hhdEluZGlhe3BoMXNoX2ZyMTNkX3RoMXNfdDFtM30KLSBUCg==
+
+--===============1051454972348758982==--
+
+--===============0382451369092306233==--
+
+
+
+
+Went through the file, notice that the domain in reply to is different.
+This is how claude explained: 
+This is a classic business email compromise (BEC) / wire-fraud lure, with a nested-forward trick to smuggle "proof" past a skeptical reader. Breaking down the red flags:
+
+Display-name spoofing, not account spoofing. From: Board Secretary <secretary@conf-board.example> looks legitimate at a glance, but the Reply-To is a lookalike domain: conf-board-mail.example (note the extra -mail), not the real conf-board.example. Any reply goes to the attacker, not the real board member.
+Infrastructure doesn't match the claimed sender. The Received chain shows the message actually originated from [45.83.220.71] with a bogus HELO (printer-fx-9.lan — a printer claiming to send board-level finance mail), relayed through mailsprings.example, then re-sent through mail.conf-board.example. That's relay-hopping to dress up the headers.
+DKIM doesn't hold up. Two DKIM-Signature headers are present, but the second one's body hash is garbage (bh=Zm9vYmFyYmF6cXV1eDk5ODc3NjY1NTQ0MzMzMjIxMTA= decodes to "foobarbazquux998776655443332211" — not a real hash) and is explicitly marked b=truncated.invalid. The signatures are decorative, not valid cryptographic proof.
+Urgency + restricted reply channel ("Reply only to my personal desk address," "before Friday's close") — standard BEC pressure tactics to bypass normal verification.
+The embedded message/rfc822 attachment (fake "Q3_report.eml") is the actual payload carrier. It contains a notes.txt attachment, labeled "INTERNAL NOTE – DO NOT FORWARD," whose last line is the planted "recovery phrase" — a social-engineering hook dressed up as leaked sensitive data, designed to make the target 
+feel like they're reading something they shouldn't, building false trust that this is a real internal leak rather than a lure.
+
+So, I saw that the note is base64 encoded, put it on an online decoder and got the flag.
