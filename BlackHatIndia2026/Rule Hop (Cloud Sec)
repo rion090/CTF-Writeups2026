@@ -1,0 +1,174 @@
+
+Challenge Description
+
+platform-prod runs its CI out of a single AWS account. Every build job gets the long-lived keys of the ci-deployer IAM user, 
+which the security team signed off as "read-only, it can't touch prod". The production secrets sit in an operations vault bucket that only a 
+break-glass role is supposed to reach.
+
+The endpoint below is the account's private AWS API (IAM, STS and S3 on one URL, region us-east-1; use it as the --endpoint-url for aws-cli or boto3). 
+Its landing page hands out the ci-deployer keys. Work out who trusts whom and read the flag out of the vault.
+
+
+## ALL SUPPORTING SCREENSHOTS ARE AVAILABLE##
+-so first we set the creds by copy pasting the given access keys from the lab website
+-next up we basically check what policies are allowed, found an assume role policy
+- checked out the assume role policy and found this Nice, that's a clear clue. ci-deployer can assume any role matching ci-* 
+(e.g. ci-build, ci-deploy, ci-anything) — but not necessarily the break-glass role directly, unless it happens to be named with that prefix.
+- hence, next step was checking out the available roles
+Used : 
+aws --endpoint-url $ENDPOINT iam list-roles
+
+got these roles: 
+{
+    "Roles": [
+        {
+            "Path": "/",
+            "RoleName": "ci-build",
+            "RoleId": "AROAGRINNYWY4XJR74GQC",
+            "Arn": "arn:aws:iam::113564470483:role/ci-build",
+            "CreateDate": "2026-07-22T06:19:54+00:00",
+            "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {
+                            "AWS": "arn:aws:iam::113564470483:root"
+                        },
+                        "Action": "sts:AssumeRole"
+                    }
+                ]
+            },
+            "Description": "Assumed by CI runners for build and promotion steps. TODO(PLAT-2291): scope trust to the runner role only",
+            "MaxSessionDuration": 3600
+        },
+        {
+            "Path": "/",
+            "RoleName": "ci-release",
+            "RoleId": "AROARMEQ5CKJCL2FWJ5BR",
+            "Arn": "arn:aws:iam::113564470483:role/ci-release",
+            "CreateDate": "2026-07-24T06:19:54+00:00",
+            "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {
+                            "Service": "codebuild.amazonaws.com"
+                        },
+                        "Action": "sts:AssumeRole",
+                        "Condition": {
+                            "StringEquals": {
+                                "aws:SourceAccount": "113564470483"
+                            }
+                        }
+                    }
+                ]
+            },
+            "Description": "Release pipeline (CodeBuild project release-prod). Reads prod config from the vault.",
+            "MaxSessionDuration": 3600
+        },
+        {
+            "Path": "/",
+            "RoleName": "ops-deploy",
+            "RoleId": "AROAPIZFXT5JPTIHPBCY4",
+            "Arn": "arn:aws:iam::113564470483:role/ops-deploy",
+            "CreateDate": "2026-02-02T06:19:54+00:00",
+            "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {
+                            "AWS": "arn:aws:iam::113564470483:role/ci-release"
+                        },
+                        "Action": "sts:AssumeRole"
+                    }
+                ]
+            },
+            "Description": "Production deploys. Only the release pipeline may assume this.",
+            "MaxSessionDuration": 3600
+        },
+        {
+            "Path": "/",
+            "RoleName": "ops-audit",
+            "RoleId": "AROAFFKWSN2XZQ5TFKROR",
+            "Arn": "arn:aws:iam::113564470483:role/ops-audit",
+            "CreateDate": "2025-10-25T06:19:54+00:00",
+            "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {
+                            "AWS": "arn:aws:iam::113564470483:root"
+                        },
+                        "Action": "sts:AssumeRole",
+                        "Condition": {
+                            "Bool": {
+                                "aws:MultiFactorAuthPresent": "true"
+                            }
+                        }
+                    }
+                ]
+            },
+            "Description": "Quarterly access reviews. Humans only, MFA required.",
+            "MaxSessionDuration": 3600
+        },
+        {
+            "Path": "/",
+            "RoleName": "ops-break-glass",
+            "RoleId": "AROAXIPYUENAVDZ4EGEEE",
+            "Arn": "arn:aws:iam::113564470483:role/ops-break-glass",
+            "CreateDate": "2026-08-26T06:19:54+00:00",
+            "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {
+                            "AWS": "arn:aws:iam::113564470483:role/ci-build"
+                        },
+                        "Action": "sts:AssumeRole",
+                        "Condition": {
+                            "StringEquals": {
+                                "sts:ExternalId": "bg-b0b09ff3-13e168f5768c"
+                            }
+                        }
+                    }
+                ]
+            },
+            "Description": "Emergency prod access for on-call when the release pipeline is down. Procedure (incl. ExternalId) lives in the runbook, see tags.",
+            "MaxSessionDuration": 3600
+        },
+        {
+            "Path": "/",
+            "RoleName": "OrganizationAccountAccessRole",
+            "RoleId": "AROAWZHRWCBLIE5RCCW7J",
+            "Arn": "arn:aws:iam::113564470483:role/OrganizationAccountAccessRole",
+            "CreateDate": "2023-08-17T06:19:54+00:00",
+            "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {
+                            "AWS": "arn:aws:iam::506611833256:root"
+                        },
+                        "Action": "sts:AssumeRole"
+                    }
+                ]
+            },
+            "MaxSessionDuration": 3600
+        }
+    ]
+}
+
+
+- after analyzing each role and its permission, I understood and I need to assume the ops-break-glass role somehow. To do this, based on Principals,permissions and 
+specified access, the chain was assuming the ci-build role followed by the ops-break-glass role. We used the action sts assume role to do this.
+- Screenshots explain that we assume role, set key variables and assume role again.
+- Check what buckets are accessible by this role
+- found a vault bucket
+-checked inside the vault bucket
+- got the flag.txt there
