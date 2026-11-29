@@ -1,0 +1,48 @@
+###Solved another here but it was too easy###
+
+
+Challenge Description
+
+An intern committed requirements-full.txt for the new data pipeline. The team's local PyPI mirror caches the published metadata of every 
+package it has seen — including whatever actually got installed.
+
+Something in that list is not what it claims to be. Work out what, before someone runs this on production. The audit bundle is attached.
+
+
+--------------------------------------------------------------------------------------------------------------------------------
+**The setup**
+
+Imagine a shopping list (the `requirements-full.txt` file) that an intern wrote for installing Python packages. Most of the items on it are real, well-known tools — things like `requests`, `flask`, `numpy`. These are genuine, trustworthy packages.
+
+But hidden in that list were a few **fake items with names that look almost right**, hoping nobody notices the difference. That's what "typosquatting" means: someone registers a package with a name that's one typo away from a famous one, hoping developers accidentally install the fake instead of the real thing.
+
+**How I spotted the fakes**
+
+I just read the list name by name and asked "is this a real, known Python package?"
+
+| What was on the list | What it's imitating | Real? |
+|---|---|---|
+| `requests` | — | ✅ Real |
+| `requets` | `requests` (missing an "s") | ❌ Fake |
+| `pyyaml` | — | ✅ Real |
+| `pyyaml-safe-load` | sounds official, but isn't an actual package name | ❌ Fake |
+| `python-dotenv`... wait, list had `python-dotenvv` | `python-dotenv` (extra "v") | ❌ Fake |
+| `colorama`... list had `coloramma` | `colorama` (extra "m") | ❌ Fake |
+
+That's it — no fancy technique, just careful name-by-name comparison against packages I know are real. The misspellings are subtle on purpose, which is exactly the trick: they're designed to slip past a tired or distracted eye.
+
+**How I confirmed I wasn't just guessing**
+
+The challenge gave a "self-check": take your four guessed fake names, sort them alphabetically, squish them into one string separated by commas, and hash it (hashing = turning text into a short fixed fingerprint). If my fingerprint matched the one they gave in the README, I knew I'd found the *exact* right set — not too many, not too few.
+
+**How that led to the flag**
+
+The registry folder had a JSON "info card" for each package. The fake `requets` package's card had a sneaky hidden instruction: when installed, it would secretly send a "token" (a long string of letters/numbers) to an external server — that's the actual malicious behavior typosquats use to steal data.
+
+The challenge then said: that stolen token isn't readable as-is — it's been scrambled (XORed) using a key that's *built from the very list of fake package names*. So once I had the correct four fake names (confirmed by the hash check), I could rebuild that same scrambling key myself, reverse the scrambling, and the token turned back into the actual flag text.
+
+So the whole chain was: **spot the misspelled names → verify I found the right ones with the hash → use those names to rebuild the secret key → 
+unscramble the stolen token → read the flag.**
+
+
+##Supporting scs will be available with the writeups##
